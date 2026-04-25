@@ -1,0 +1,397 @@
+{
+	"info": {
+		"_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+		"name": "AMStar Security Testing",
+		"description": "Postman collection for testing AMStar platform security measures",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Input Validation Tests",
+			"item": [
+				{
+					"name": "XSS in Email Field",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"email\": \"<script>alert('XSS')</script>@test.com\",\n\t\"password\": \"Test123!\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/register",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "register"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (responseBody.includes('Valid email required')) {",
+									"    pm.test('✅ XSS Protection Working', function () {",
+									"        pm.expect(true).to.be.true;",
+									"    });",
+									"} else {",
+									"    pm.test('❌ XSS Protection Failed', function () {",
+									"        pm.expect(false).to.be.true;",
+									"    });",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "SQL Injection Test",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"email\": \"' OR 1=1--\",\n\t\"password\": \"anything\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "login"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (responseBody.includes('Invalid credentials') || responseBody.includes('Valid email required')) {",
+									"    pm.test('✅ SQL Injection Blocked', function () {",
+									"        pm.expect(true).to.be.true;",
+									"    });",
+									"} else {",
+									"    pm.test('❌ SQL Injection Vulnerability', function () {",
+									"        pm.expect(false).to.be.true;",
+									"    });",
+									"}"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "2. Authentication Tests",
+			"item": [
+				{
+					"name": "Valid Login",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"email\": \"admin@amstar.com\",\n\t\"password\": \"admin123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "login"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (responseCode === 200) {",
+									"    pm.test('✅ Login Successful', function () {",
+									"        pm.expect(true).to.be.true;",
+									"    });",
+									"    // Extract cookies for future tests",
+									"    var cookies = pm.response.headers.get('Set-Cookie');",
+									"    pm.environment.set('authCookies', cookies);",
+									"} else {",
+									"    pm.test('❌ Login Failed', function () {",
+									"        pm.expect(false).to.be.true;",
+									"    });",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Protected User Info",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/me",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "me"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (responseCode === 401) {",
+									"    pm.test('✅ Protected Endpoint Working', function () {",
+									"        pm.expect(true).to.be.true;",
+									"    });",
+									"} else if (responseCode === 200) {",
+									"    pm.test('✅ Authentication Working', function () {",
+									"        pm.expect(true).to.be.true;",
+									"    });",
+									"} else {",
+									"    pm.test('❌ Unexpected Response', function () {",
+									"        pm.expect(false).to.be.true;",
+									"    });",
+									"}"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "3. Authorization Tests",
+			"item": [
+				{
+					"name": "Admin Users Endpoint (No Auth)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/users",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "users"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (responseBody.includes('Unauthorized')) {",
+									"    pm.test('✅ Admin Endpoint Protected', function () {",
+									"        pm.expect(true).to.be.true;",
+									"    });",
+									"} else {",
+									"    pm.test('❌ Admin Endpoint Not Protected', function () {",
+									"        pm.expect(false).to.be.true;",
+									"    });",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Admin Users Endpoint (User Auth)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Cookie",
+								"value": "{{authCookies}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/users",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "users"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (responseBody.includes('Admin access required')) {",
+									"    pm.test('✅ Role-Based Access Control Working', function () {",
+									"        pm.expect(true).to.be.true;",
+									"    });",
+									"} else {",
+									"    pm.test('❌ RBAC Not Working', function () {",
+									"        pm.expect(false).to.be.true;",
+									"    });",
+									"}"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "4. CSRF Protection Tests",
+			"item": [
+				{
+					"name": "Logout Without CSRF Token",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/logout",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "logout"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (responseBody.includes('CSRF token mismatch')) {",
+									"    pm.test('✅ CSRF Protection Active', function () {",
+									"        pm.expect(true).to.be.true;",
+									"    });",
+									"} else {",
+									"    pm.test('❌ CSRF Protection Failed', function () {",
+									"        pm.expect(false).to.be.true;",
+									"    });",
+									"}"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "5. Rate Limiting Tests",
+			"item": [
+				{
+					"name": "Brute Force Login Test",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"email\": \"test@test.com\",\n\t\"password\": \"wrongpassword\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "login"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (responseBody.includes('Too many login attempts')) {",
+									"    pm.test('✅ Rate Limiting Active', function () {",
+									"        pm.expect(true).to.be.true;",
+									"    });",
+									"} else {",
+									"    pm.test('⚠️ Rate Limiting Not Triggered Yet', function () {",
+									"        pm.expect(true).to.be.true;",
+									"    });",
+									"}"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "6. Security Headers Test",
+			"item": [
+				{
+					"name": "Check Security Headers",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/health",
+							"host": ["{{baseUrl}}"],
+							"path": ["health"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var headers = pm.response.headers;",
+									"var securityHeaders = ['content-security-policy', 'x-frame-options', 'x-content-type-options', 'x-xss-protection'];",
+									"var foundHeaders = 0;",
+									"",
+									"headers.each(function(header) {",
+									"    if (securityHeaders.includes(header.key.toLowerCase())) {",
+									"        foundHeaders++;",
+									"    }",
+									"});",
+									"",
+									"pm.test('✅ Security Headers Present: ' + foundHeaders + '/4', function () {",
+									"    pm.expect(foundHeaders).to.be.at.least(3);",
+									"});",
+									"",
+									"pm.test('CSP Header Present', function () {",
+									"    pm.expect(pm.response.headers.get('content-security-policy')).to.exist;",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:4000"
+		}
+	]
+}

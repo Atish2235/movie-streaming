@@ -1,7 +1,7 @@
-@import 'tailwindcss/base';
-@import 'tailwindcss/components';
-@import 'tailwindcss/utilities';
-
+@import './styles/global.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 body {
   background-color: black;
